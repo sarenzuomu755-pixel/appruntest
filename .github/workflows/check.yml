@@ -1,0 +1,24 @@
+name: Check
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run Go tests and build image
+        run: docker build -t appruntest:check .
+      - name: Check HTTP responses
+        run: |
+          docker run -d --name app -p 127.0.0.1:8080:8080 appruntest:check
+          trap 'docker logs app; docker rm -f app' EXIT
+          url=http://127.0.0.1:8080
+          curl -fsS --retry 5 --retry-connrefused "$url/healthz" | grep -Fx ok
+          curl -fsS "$url/" | grep -Fx '<h1>Hello AppRun Shared</h1>'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/missing")" = 404
