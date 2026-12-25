@@ -1,3 +1,3 @@
-module github.com/sundaypeople/qiita-apprun-github-actions-guide
+module github.com/sarenzuomu755-pixel/appruntest
 
 go 1.25.3
